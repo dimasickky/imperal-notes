@@ -41,7 +41,7 @@ def _attachments_section(note_id: str, attachments: list[dict]) -> object:
     (base64 upload to /notes/{note_id}/attachments) instead of Vikunja."""
     items = [
         ui.ListItem(
-            id=f"attachment_{a.get('id') or a.get('att_id')}",
+            id=str(a.get("id") or a.get("att_id")),
             title=a.get("filename") or a.get("name") or "file",
             subtitle=_fmt_size(a.get("size")),
             icon="Paperclip",

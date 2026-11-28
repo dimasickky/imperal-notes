@@ -283,15 +283,28 @@ def _append_notes(children: list, all_notes: list, folder_id: str,
             id=n["id"],
             title=n.get("title", "Untitled"),
             subtitle=" · ".join(subtitle_parts) if subtitle_parts else "",
-            badge=ui.Badge("pinned", color="yellow") if n.get("is_pinned") else None,
+            badge=ui.Badge(label="Pinned", color="amber", dot=True, size="sm") if n.get("is_pinned") else None,
             selected=(n["id"] == active_note_id),
             draggable=True,
             on_click=ui.Call("__panel__editor", note_id=n["id"]),
-            actions=[{
-                "icon": "Trash2",
-                "on_click": ui.Call("delete_note", note_id=n["id"]),
-                "confirm": f"Move '{n.get('title', 'Untitled')}' to trash?",
-            }],
+            actions=[
+                {
+                    "icon": "Copy",
+                    "label": "Duplicate",
+                    "on_click": ui.Call("duplicate_note", note_id=n["id"]),
+                },
+                {
+                    "icon": "Archive",
+                    "label": "Archive",
+                    "on_click": ui.Call("note_save", note_id=n["id"], field="archive"),
+                },
+                {
+                    "icon": "Trash2",
+                    "label": "Delete",
+                    "on_click": ui.Call("delete_note", note_id=n["id"]),
+                    "confirm": f"Move '{n.get('title', 'Untitled')}' to trash?",
+                },
+            ],
         ))
 
     children.append(ui.Divider(f"Notes ({len(items)})"))
