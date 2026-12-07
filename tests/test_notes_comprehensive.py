@@ -104,3 +104,60 @@ async def test_duplicate_and_export_markdown():
     assert "# Architecture" in exp.data["markdown"]
     assert "#eng #spec" in exp.data["markdown"]
     assert "world" in exp.data["markdown"]
+
+
+@pytest.mark.asyncio
+async def test_redesigned_panels_render_cleanly():
+    import panels
+    import panels_editor
+
+    ctx = MockContext(user_id="user-1")
+    ctx.http.mock_get("/folders/stats", {"counts": {"__all__": 1, "f-1": 1, "__unfiled__": 0}})
+    ctx.http.mock_get("/folders", {"folders": [{"id": "f-1", "name": "Work"}]})
+    ctx.http.mock_get(
+        f"/notes/{_UUID_1}",
+        {
+            "note": {
+                "id": _UUID_1,
+                "title": "Design Doc",
+                "content_text": "<p>Hello redesigned notes</p>",
+                "word_count": 1450,
+                "is_pinned": True,
+                "is_archived": False,
+                "folder_id": "f-1",
+                "tags": ["ui", "sdk"],
+                "created_at": "2026-12-07T08:00:00Z",
+                "updated_at": "2026-12-07T10:00:00Z",
+                "attachments": [{"id": "att-1", "filename": "spec.pdf", "size": 4096}],
+            }
+        },
+    )
+    ctx.http.mock_get("/notes/tags", {"tags": ["ui", "sdk"]})
+    ctx.http.mock_get(
+        "/notes",
+        {
+            "notes": [
+                {
+                    "id": _UUID_1,
+                    "title": "Design Doc",
+                    "word_count": 1450,
+                    "is_pinned": True,
+                    "folder_id": "f-1",
+                    "tags": ["ui", "sdk"],
+                }
+            ],
+            "total_count": 1,
+        },
+    )
+
+    sidebar_node = await panels.notes_sidebar(ctx, active_note_id=_UUID_1)
+    assert sidebar_node.to_dict() is not None
+
+    new_folder_node = await panels.notes_sidebar(ctx, view="new_folder")
+    assert new_folder_node.to_dict() is not None
+
+    editor_node = await panels_editor.notes_editor(ctx, note_id=_UUID_1)
+    ed_dict = editor_node.to_dict()
+    assert ed_dict is not None
+    assert "Details & Tags" in str(ed_dict)
+    assert "Files (1)" in str(ed_dict)

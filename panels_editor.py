@@ -224,10 +224,10 @@ async def notes_editor(ctx, note_id: str = "", **kwargs):
         pass
 
     # ── Action bar ────────────────────────────────────────────────────────
-    pin_label    = "Unpin" if is_pinned else "Pin"
-    pin_icon     = "PinOff" if is_pinned else "Pin"
+    pin_label = "Unpin" if is_pinned else "Pin"
+    pin_icon = "PinOff" if is_pinned else "Pin"
     archive_label = "Unarchive" if is_archived else "Archive"
-    archive_icon  = "ArchiveRestore" if is_archived else "Archive"
+    archive_icon = "ArchiveRestore" if is_archived else "Archive"
     archive_field = "unarchive" if is_archived else "archive"
 
     more_menu = ui.Menu(
@@ -242,13 +242,25 @@ async def notes_editor(ctx, note_id: str = "", **kwargs):
         trigger=ui.Button("", icon="MoreHorizontal", variant="ghost", size="sm"),
     )
 
+    status_badges: list = []
+    if is_pinned:
+        status_badges.append(ui.Badge(label="Pinned", color="amber"))
+    if is_archived:
+        status_badges.append(ui.Badge(label="Archived", color="gray"))
+    if word_count:
+        status_badges.append(ui.Badge(label=f"{word_count} words", color="blue"))
+
     action_bar = ui.Stack([
-        ui.BackButton(to="Notes",
-                      on_click=ui.Call("__panel__sidebar")),
-        ui.Button(pin_label, icon=pin_icon, variant="outline", size="sm",
-                  on_click=ui.Call("note_save", note_id=note_id, field="pin")),
-        more_menu,
-    ], direction="h", wrap=True, sticky=True)
+        ui.Stack([
+            ui.BackButton(to="Notes", on_click=ui.Call("__panel__sidebar")),
+            *status_badges,
+        ], direction="h", gap=2, align="center", wrap=True),
+        ui.Stack([
+            ui.Button(pin_label, icon=pin_icon, variant="outline", size="sm",
+                      on_click=ui.Call("note_save", note_id=note_id, field="pin")),
+            more_menu,
+        ], direction="h", gap=1, align="center"),
+    ], direction="h", justify="between", align="center", wrap=True, sticky=True)
 
     # ── Title ─────────────────────────────────────────────────────────────
     title_input = ui.Input(
@@ -260,6 +272,7 @@ async def notes_editor(ctx, note_id: str = "", **kwargs):
 
     # ── Folder selector ───────────────────────────────────────────────────
     current_folder_id = note.get("folder_id") or ""
+    folder_name = next((f["name"] for f in folders if f["id"] == current_folder_id), "Unfiled")
     folder_options = [{"label": "No folder", "value": ""}] + [
         {"label": f["name"], "value": f["id"]} for f in folders
     ]
@@ -272,7 +285,7 @@ async def notes_editor(ctx, note_id: str = "", **kwargs):
     )
 
     # ── Metadata ──────────────────────────────────────────────────────────
-    meta_pairs = []
+    meta_pairs = [{"key": "Folder", "value": folder_name}]
     if word_count:
         meta_pairs.append({"key": "Words", "value": str(word_count)})
     if created:
@@ -302,11 +315,43 @@ async def notes_editor(ctx, note_id: str = "", **kwargs):
         on_change=ui.Call("note_autosave", note_id=note_id),
     )
 
-    children = [action_bar, title_input, folder_select]
-    if meta_pairs:
-        children.append(ui.KeyValue(meta_pairs))
-    children.append(tag_input)
-    children.append(editor)
-    children.append(_attachments_section(note_id, attachments))
+    # ── Compact summary subtitle on Write tab ─────────────────────────────
+    summary_parts = [folder_name]
+    if tags:
+        summary_parts.append(" ".join(f"#{t}" for t in tags[:4]))
+    if updated:
+        summary_parts.append(f"Updated {updated}")
 
-    return ui.Stack(children=children, gap=2, className="px-4 pb-4")
+    write_tab = ui.Stack([
+        title_input,
+        ui.Text(" · ".join(summary_parts), variant="caption"),
+        editor,
+    ], gap=2)
+
+    details_tab = ui.Stack([
+        ui.Card(
+            title="Organization",
+            content=ui.Stack([
+                ui.Text("Folder", variant="caption"),
+                folder_select,
+                ui.Text("Tags", variant="caption"),
+                tag_input,
+            ], gap=2),
+        ),
+        ui.Card(
+            title="Note Information",
+            content=ui.KeyValue(items=meta_pairs, columns=2),
+        ),
+    ], gap=3)
+
+    files_label = f"Files ({len(attachments)})" if attachments else "Files"
+    editor_tabs = ui.Tabs(
+        tabs=[
+            {"id": "write", "label": "Write", "content": write_tab},
+            {"id": "details", "label": "Details & Tags", "content": details_tab},
+            {"id": "files", "label": files_label, "content": _attachments_section(note_id, attachments)},
+        ],
+        default_tab=0,
+    )
+
+    return ui.Stack(children=[action_bar, editor_tabs], gap=3, className="px-4 pb-4")

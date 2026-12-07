@@ -114,13 +114,13 @@ async def notes_sidebar(ctx, folder_id: str = "", view: str = "notes",
 
     children: list = []
 
-    trash_variant     = "secondary" if view == "trash"    else "ghost"
-    archive_variant   = "secondary" if view == "archived" else "ghost"
+    trash_variant = "secondary" if view == "trash" else "ghost"
+    archive_variant = "secondary" if view == "archived" else "ghost"
     new_folder_variant = "secondary" if view == "new_folder" else "ghost"
     children.append(ui.Stack([
         ui.Button("New Note", icon="Plus", variant="primary", size="sm",
                   on_click=ui.Call("__panel__editor", note_id="new")),
-        ui.Button("New Folder", icon="FolderPlus", variant=new_folder_variant, size="sm",
+        ui.Button("Folder", icon="FolderPlus", variant=new_folder_variant, size="sm",
                   on_click=ui.Call("__panel__sidebar",
                                    view="notes" if view == "new_folder" else "new_folder",
                                    folder_id=folder_id)),
@@ -130,54 +130,81 @@ async def notes_sidebar(ctx, folder_id: str = "", view: str = "notes",
         ui.Button("Trash", icon="Trash2", variant=trash_variant, size="sm",
                   on_click=ui.Call("__panel__sidebar",
                                    view="notes" if view == "trash" else "trash")),
-    ], direction="h", wrap=True, sticky=True))
+    ], direction="h", gap=1, wrap=True, sticky=True))
 
-    # ── Quick Stats Bar ──────────────────────────────────────────────────
+    # ── Quick Stats Bar (2-col compact grid for 280px sidebar) ───────────
     total_words = sum(n.get("word_count", 0) for n in all_notes)
+    words_display = f"{total_words / 1000:.1f}k" if total_words >= 1000 else str(total_words)
     pinned_count = sum(1 for n in all_notes if n.get("is_pinned"))
     if all_notes and view == "notes":
         children.append(ui.Stats([
             ui.Stat(label="Notes", value=total_count, icon="FileText", color="blue"),
-            ui.Stat(label="Words", value=total_words, icon="AlignLeft", color="green"),
+            ui.Stat(label="Words", value=words_display, icon="AlignLeft", color="green"),
             ui.Stat(label="Folders", value=len(folders), icon="Folder", color="purple"),
             ui.Stat(label="Pinned", value=pinned_count, icon="Pin", color="amber"),
-        ], columns=4))
+        ], columns=2))
 
     if view == "new_folder":
-        children.append(ui.Input(
-            placeholder="Folder name, press Enter...",
-            param_name="name",
-            on_submit=ui.Call("create_folder", name="{{value}}"),
+        children.append(ui.Card(
+            title="New Folder",
+            content=ui.Stack([
+                ui.Form(
+                    action="create_folder",
+                    submit_label="Create Folder",
+                    children=[
+                        ui.Text("Folder name", variant="caption"),
+                        ui.Input(
+                            placeholder="e.g. Projects, Ideas...",
+                            param_name="name",
+                        ),
+                    ],
+                ),
+                ui.Button("Cancel", variant="ghost", size="sm",
+                          on_click=ui.Call("__panel__sidebar", view="notes", folder_id=folder_id)),
+            ], gap=2),
         ))
 
     rename_target_id = ""
     if view.startswith("rename_folder:"):
         rename_target_id = view.split(":", 1)[1]
         current = next((f["name"] for f in folders if f["id"] == rename_target_id), "")
-        children.append(ui.Input(
-            placeholder="New folder name, press Enter...",
-            param_name="name",
-            value=current,
-            on_submit=ui.Call("rename_folder",
-                              folder_id=rename_target_id, name="{{value}}"),
+        children.append(ui.Card(
+            title=f"Rename '{current or 'Folder'}'",
+            content=ui.Stack([
+                ui.Form(
+                    action="rename_folder",
+                    submit_label="Save Name",
+                    defaults={"folder_id": rename_target_id, "name": current},
+                    children=[
+                        ui.Text("New name", variant="caption"),
+                        ui.Input(
+                            placeholder="New folder name...",
+                            param_name="name",
+                            value=current,
+                        ),
+                    ],
+                ),
+                ui.Button("Cancel", variant="ghost", size="sm",
+                          on_click=ui.Call("__panel__sidebar", view="notes", folder_id=folder_id)),
+            ], gap=2),
         ))
 
     if view == "archived":
-        children.append(ui.Button(
-            "Back to Notes", icon="ArrowLeft", variant="ghost", size="sm",
+        children.append(ui.BackButton(
+            to="Notes",
             on_click=ui.Call("__panel__sidebar", view=""),
         ))
         await _append_archived(children, ctx)
     elif view == "trash":
-        children.append(ui.Button(
-            "Back to Notes", icon="ArrowLeft", variant="ghost", size="sm",
+        children.append(ui.BackButton(
+            to="Notes",
             on_click=ui.Call("__panel__sidebar", view=""),
         ))
         await _append_trash(children, ctx)
     elif notes_failed or folders_failed:
-        children.append(ui.Empty(
-            message="Couldn't load notes. Try refreshing the page.",
-            icon="AlertTriangle",
+        children.append(ui.Error(
+            message="Couldn't load notes. Check your connection and retry.",
+            retry=ui.Call("__panel__sidebar", folder_id=folder_id, view=view),
         ))
     else:
         _append_folders(children, folders, folder_id, all_notes, total_count, stats)
@@ -246,15 +273,20 @@ def _append_folders(children: list, folders: list, active_folder: str,
         on_drop=ui.Call("move_note", folder_id=""),
         on_click=ui.Call("__panel__sidebar", folder_id="__unfiled__"),
     ))
-    children.append(ui.Divider("Folders"))
-    children.append(ui.List(
-        items=items,
-        selectable=True,
-        bulk_actions=[
-            {"label": "Delete",         "icon": "Trash2",
-             "action": ui.Call("delete_folders")},
-            {"label": "Delete + notes", "icon": "XCircle",
-             "action": ui.Call("delete_folders", with_contents=True)},
+    children.append(ui.Section(
+        title=f"Folders ({len(folders)})",
+        collapsible=True,
+        children=[
+            ui.List(
+                items=items,
+                selectable=True,
+                bulk_actions=[
+                    {"label": "Delete",         "icon": "Trash2",
+                     "action": ui.Call("delete_folders")},
+                    {"label": "Delete + notes", "icon": "XCircle",
+                     "action": ui.Call("delete_folders", with_contents=True)},
+                ],
+            ),
         ],
     ))
 
@@ -269,6 +301,23 @@ def _append_notes(children: list, all_notes: list, folder_id: str,
         notes = all_notes
 
     folder_map = {f["id"]: f["name"] for f in folders}
+    if folder_id == "__unfiled__":
+        section_title = f"Unfiled Notes ({len(notes)})"
+    elif folder_id and folder_id in folder_map:
+        section_title = f"{folder_map[folder_id]} ({len(notes)})"
+    else:
+        section_title = f"Notes ({len(notes)})"
+
+    if not notes:
+        children.append(ui.Card(
+            title=section_title,
+            content=ui.Empty(
+                message="No notes here yet — create your first note.",
+                icon="FileText",
+                action=ui.Call("__panel__editor", note_id="new"),
+            ),
+        ))
+        return
 
     items = []
     for n in notes:
@@ -278,16 +327,26 @@ def _append_notes(children: list, all_notes: list, folder_id: str,
         fid = n.get("folder_id")
         if fid and fid in folder_map and not folder_id:
             subtitle_parts.append(folder_map[fid])
+        tags = n.get("tags") or []
+        if tags:
+            subtitle_parts.append(" ".join(f"#{t}" for t in tags[:2]))
 
+        is_pinned = bool(n.get("is_pinned"))
         items.append(ui.ListItem(
             id=n["id"],
             title=n.get("title", "Untitled"),
             subtitle=" · ".join(subtitle_parts) if subtitle_parts else "",
-            badge=ui.Badge(label="Pinned", color="amber") if n.get("is_pinned") else None,
+            icon="Pin" if is_pinned else "FileText",
+            badge=ui.Badge(label="Pinned", color="amber") if is_pinned else None,
             selected=(n["id"] == active_note_id),
             draggable=True,
             on_click=ui.Call("__panel__editor", note_id=n["id"]),
             actions=[
+                {
+                    "icon": "PinOff" if is_pinned else "Pin",
+                    "label": "Unpin" if is_pinned else "Pin",
+                    "on_click": ui.Call("note_save", note_id=n["id"], field="pin"),
+                },
                 {
                     "icon": "Copy",
                     "label": "Duplicate",
@@ -307,18 +366,20 @@ def _append_notes(children: list, all_notes: list, folder_id: str,
             ],
         ))
 
-    children.append(ui.Divider(f"Notes ({len(items)})"))
-    children.append(ui.List(
-        items=items, searchable=True, page_size=20,
-        selectable=True,
-        bulk_actions=[
-            {"label": "Archive",  "icon": "Archive",
-             "action": ui.Call("archive_notes")},
-            {"label": "To Trash", "icon": "Trash2",
-             "action": ui.Call("delete_notes")},
-            {"label": "Delete",   "icon": "XCircle",
-             "action": ui.Call("delete_notes", permanent=True)},
-        ],
+    children.append(ui.Card(
+        title=section_title,
+        content=ui.List(
+            items=items, searchable=True, page_size=20,
+            selectable=True,
+            bulk_actions=[
+                {"label": "Archive",  "icon": "Archive",
+                 "action": ui.Call("archive_notes")},
+                {"label": "To Trash", "icon": "Trash2",
+                 "action": ui.Call("delete_notes")},
+                {"label": "Delete",   "icon": "XCircle",
+                 "action": ui.Call("delete_notes", permanent=True)},
+            ],
+        ),
     ))
 
 
@@ -417,18 +478,27 @@ async def _append_trash(children: list, ctx) -> None:
         )
         for n in trash
     ]
-    children.append(ui.Divider(f"Trash ({len(trash)})"))
-    children.append(ui.List(
-        items=items,
-        selectable=True,
-        bulk_actions=[
-            {"label": "Restore", "icon": "RotateCcw",
-             "action": ui.Call("restore_notes")},
-            {"label": "Delete",  "icon": "XCircle",
-             "action": ui.Call("delete_notes", permanent=True)},
-        ],
+    children.append(ui.Alert(
+        title=f"Trash ({len(trash)})",
+        message="Trashed notes can be restored or permanently removed.",
+        type="warning",
     ))
-    children.append(ui.Button(
-        "Empty Trash", icon="Trash2", variant="destructive", size="sm",
-        on_click=ui.Call("empty_trash"),
+    children.append(ui.Card(
+        title=f"Deleted Notes ({len(trash)})",
+        content=ui.Stack([
+            ui.List(
+                items=items,
+                selectable=True,
+                bulk_actions=[
+                    {"label": "Restore", "icon": "RotateCcw",
+                     "action": ui.Call("restore_notes")},
+                    {"label": "Delete",  "icon": "XCircle",
+                     "action": ui.Call("delete_notes", permanent=True)},
+                ],
+            ),
+            ui.Button(
+                "Empty Trash", icon="Trash2", variant="destructive", size="sm",
+                on_click=ui.Call("empty_trash"),
+            ),
+        ], gap=2),
     ))

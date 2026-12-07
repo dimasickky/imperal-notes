@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.23.0] — 2026-12-07
+
+### Changed
+
+- **Panel Redesign (`panels.py`, `panels_editor.py`)**:
+  - **Sidebar (`panels.py`)**: Switched stats bar to a clean 2-column grid with compact word formatting (`1.2k`), wrapped folder create/rename actions in proper `ui.Card` + `ui.Form` panels with Cancel controls, upgraded Folders into a collapsible `ui.Section`, wrapped Notes in a context-titled `ui.Card` with quick Pin/Unpin hover actions and actionable empty states, upgraded error states to retryable `ui.Error`, and unified Back navigation with `ui.BackButton`.
+  - **Editor (`panels_editor.py`)**: Reorganized the center editor into a distraction-free `ui.Tabs` layout (`Write`, `Details & Tags`, `Files`), added status/word-count badges to the sticky action bar, and grouped Folder/Tags and 2-column Note Information cleanly.
+- **SDK 6.18.1 alignment (`app.py`, `requirements.txt`, `imperal.json`)**: Bumped to `v3.23.0`, updated `requirements.txt` to `imperal-sdk>=6.18.1`, rebuilt `imperal.json`, and added panel smoke tests.
+
 ## [3.22.2] — 2026-12-07
 
 ### Changed
