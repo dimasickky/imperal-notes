@@ -88,6 +88,7 @@ class NoteAutosaveParams(BaseModel):
     data_model=NoteSaveResult,
 )
 async def fn_note_autosave(ctx, params: NoteAutosaveParams) -> ActionResult:
+    """Silently save the note body from the editor as the user types (debounced autosave)."""
     uid = require_user_id(ctx)
     if err := _bad_id(params.note_id):
         return ActionResult.error(err, code=NOTES_INVALID_NOTE_ID)
@@ -119,6 +120,7 @@ async def fn_note_autosave(ctx, params: NoteAutosaveParams) -> ActionResult:
     data_model=NoteSaveResult,
 )
 async def fn_note_save(ctx, params: NoteSaveParams) -> ActionResult:
+    """Save a note field from the editor panel (title, content, tags, folder, pin, archive)."""
     uid = require_user_id(ctx)
     if err := _bad_id(params.note_id):
         return ActionResult.error(err, code=NOTES_INVALID_NOTE_ID)

@@ -146,6 +146,7 @@ class ResolveFolderParams(BaseModel):
     data_model=ListFoldersResult,
 )
 async def fn_list_folders(ctx, params: NoParams) -> ActionResult:
+    """List all note folders."""
     try:
         folders = (await _api_get(ctx, "/folders", {
             "user_id": require_user_id(ctx), "tenant_id": _tenant_id(ctx),
@@ -174,6 +175,7 @@ async def fn_list_folders(ctx, params: NoParams) -> ActionResult:
     data_model=FolderEntity,
 )
 async def fn_resolve_folder(ctx, params: ResolveFolderParams) -> ActionResult:
+    """Resolve a notes folder by name (case-insensitive)."""
     try:
         target = params.name.strip().lower()
         if not target:
@@ -222,6 +224,7 @@ async def fn_resolve_folder(ctx, params: ResolveFolderParams) -> ActionResult:
     data_model=CreateFolderResult,
 )
 async def fn_create_folder(ctx, params: CreateFolderParams) -> ActionResult:
+    """Create a new notes folder."""
     try:
         name = params.name.strip()
         if not name:
@@ -255,6 +258,7 @@ async def fn_create_folder(ctx, params: CreateFolderParams) -> ActionResult:
     data_model=RenameFolderResult,
 )
 async def fn_rename_folder(ctx, params: RenameFolderParams) -> ActionResult:
+    """Rename an existing notes folder."""
     try:
         if not params.name.strip():
             return ActionResult.error("New folder name must not be empty.", code=VALIDATION_MISSING_FIELD)
@@ -295,6 +299,7 @@ async def fn_rename_folder(ctx, params: RenameFolderParams) -> ActionResult:
     data_model=DeleteFolderResult,
 )
 async def fn_delete_folder(ctx, params: FolderIdParams) -> ActionResult:
+    """Delete a folder (notes move to root)."""
     try:
         folder_id = await _resolve_folder_id_or_name(ctx, params.folder_id)
         if not folder_id:
@@ -334,6 +339,7 @@ async def fn_delete_folder(ctx, params: FolderIdParams) -> ActionResult:
 async def fn_delete_folder_with_contents(
     ctx, params: DeleteFolderWithContentsParams,
 ) -> ActionResult:
+    """Delete a folder AND all notes inside it."""
     try:
         folder_id = await _resolve_folder_id_or_name(ctx, params.folder_id.strip())
         if not folder_id:
@@ -389,6 +395,7 @@ async def fn_delete_folder_with_contents(
     data_model=BulkDeleteFoldersResult,
 )
 async def fn_delete_folders(ctx, params: DeleteFoldersParams) -> ActionResult:
+    """Delete MULTIPLE folders at once."""
     try:
         uid = require_user_id(ctx)
 
@@ -460,6 +467,7 @@ async def fn_delete_folders(ctx, params: DeleteFoldersParams) -> ActionResult:
     data_model=ListTrashResult,
 )
 async def fn_list_trash(ctx, params: NoParams) -> ActionResult:
+    """List all notes in trash."""
     try:
         resp = await _api_get(ctx, "/notes", {
             "user_id":    require_user_id(ctx),
@@ -506,6 +514,7 @@ async def fn_list_trash(ctx, params: NoParams) -> ActionResult:
     data_model=RestoreNoteResult,
 )
 async def fn_restore_note(ctx, params: RestoreNoteParams) -> ActionResult:
+    """Restore a note from trash."""
     try:
         if err := _bad_id(params.note_id):
             return ActionResult.error(err, code=NOTES_INVALID_NOTE_ID)
@@ -535,6 +544,7 @@ async def fn_restore_note(ctx, params: RestoreNoteParams) -> ActionResult:
     data_model=EmptyTrashResult,
 )
 async def fn_empty_trash(ctx, params: NoParams) -> ActionResult:
+    """Permanently delete all trashed notes."""
     try:
         data = await _api_post(ctx, "/notes/trash/empty",
                                params={"user_id": require_user_id(ctx), "tenant_id": _tenant_id(ctx)})

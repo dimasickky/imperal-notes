@@ -157,6 +157,7 @@ async def fn_upload_attachment(ctx, params: AttachmentUploadParams) -> ActionRes
     data_model=DeleteAttachmentResult,
 )
 async def fn_delete_attachment(ctx, params: AttachmentDeleteParams) -> ActionResult:
+    """Delete a file attachment from a note."""
     uid = require_user_id(ctx)
     if not params.att_id:
         return ActionResult.error("att_id required", code=VALIDATION_MISSING_FIELD)

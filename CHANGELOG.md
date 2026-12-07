@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.22.2] — 2026-12-07
+
+### Changed
+
+- **SDK 6.18.1 compliance** — added missing docstrings to all 28 `@chat.function` handlers (eliminating all V11 validator warnings; V10 on `note_autosave` stays intentionally silent to avoid remounting the open editor while typing).
+- **Manifest & dependencies** — rebuilt `imperal.json` against `imperal-sdk` 6.18.1 and relaxed `requirements.txt` pin (`imperal-sdk>=6.9.0`).
+- **Tests** — expanded unit test coverage for panel autosave/save and folder/export flows.
+
 ## [3.22.1] — 2026-11-10
 
 ### Changed

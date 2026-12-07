@@ -40,6 +40,7 @@ log = logging.getLogger("notes.handlers")
     data_model=ListNotesResult,
 )
 async def fn_list_notes(ctx, params: ListNotesParams) -> ActionResult:
+    """List notes handler."""
     try:
         qp: dict = {
             "user_id":   require_user_id(ctx),
@@ -119,6 +120,7 @@ async def fn_list_notes(ctx, params: ListNotesParams) -> ActionResult:
     data_model=NoteEntity,
 )
 async def fn_get_note(ctx, params: NoteIdParams) -> ActionResult:
+    """Get full content of a note by ID."""
     try:
         if err := _bad_id(params.note_id):
             return ActionResult.error(err, code=NOTES_INVALID_NOTE_ID)
@@ -159,6 +161,7 @@ async def fn_get_note(ctx, params: NoteIdParams) -> ActionResult:
     data_model=CreateNoteResult,
 )
 async def fn_create_note(ctx, params: CreateNoteParams) -> ActionResult:
+    """Create a new note with title, content, tags, and optional folder."""
     try:
         title   = params.title.strip()
         content = params.content_text
@@ -256,6 +259,7 @@ async def fn_create_note(ctx, params: CreateNoteParams) -> ActionResult:
     data_model=UpdateNoteResult,
 )
 async def fn_update_note(ctx, params: UpdateNoteParams) -> ActionResult:
+    """Update note fields (title, tags, pin) or REPLACE its content."""
     try:
         if err := _bad_id(params.note_id):
             return ActionResult.error(err, code=NOTES_INVALID_NOTE_ID)
@@ -397,6 +401,7 @@ async def fn_append_to_note(ctx, params: AppendNoteParams) -> ActionResult:
     data_model=MoveNoteResult,
 )
 async def fn_move_note(ctx, params: MoveNoteParams) -> ActionResult:
+    """Move note to a folder, or root with empty folder_id."""
     try:
         if err := _bad_id(params.note_id):
             return ActionResult.error(err, code=NOTES_INVALID_NOTE_ID)
@@ -441,6 +446,7 @@ async def fn_move_note(ctx, params: MoveNoteParams) -> ActionResult:
     data_model=DeleteNoteResult,
 )
 async def fn_delete_note(ctx, params: NoteIdParams) -> ActionResult:
+    """Delete a note (moves to trash)."""
     try:
         if err := _bad_id(params.note_id):
             return ActionResult.error(err, code=NOTES_INVALID_NOTE_ID)
@@ -472,6 +478,7 @@ async def fn_delete_note(ctx, params: NoteIdParams) -> ActionResult:
     data_model=DeleteNoteResult,
 )
 async def fn_permanent_delete_note(ctx, params: NoteIdParams) -> ActionResult:
+    """Permanently delete a note. Cannot be undone."""
     try:
         if err := _bad_id(params.note_id):
             return ActionResult.error(err, code=NOTES_INVALID_NOTE_ID)
@@ -502,6 +509,7 @@ async def fn_permanent_delete_note(ctx, params: NoteIdParams) -> ActionResult:
     data_model=BulkDeleteNotesResult,
 )
 async def fn_delete_notes_from_folder(ctx, params: DeleteNotesFromFolderParams) -> ActionResult:
+    """Delete ALL notes in a folder (bulk)."""
     try:
         folder_id = await _resolve_folder_id_or_name(ctx, params.folder_id.strip())
         if not folder_id:
@@ -733,6 +741,7 @@ async def _bulk_action(ctx, params, *, action: str, ok_verb: str, scope_filter: 
     data_model=BulkNotesActionResult,
 )
 async def fn_delete_notes(ctx, params: DeleteNotesParams) -> ActionResult:
+    """Delete MULTIPLE notes at once."""
     try:
         return await _bulk_action(
             ctx, params,
@@ -757,6 +766,7 @@ async def fn_delete_notes(ctx, params: DeleteNotesParams) -> ActionResult:
     data_model=BulkNotesActionResult,
 )
 async def fn_archive_notes(ctx, params: BulkNotesParams) -> ActionResult:
+    """Archive MULTIPLE notes at once. Pass note_ids (list) OR note_titles (list of names)."""
     try:
         return await _bulk_action(ctx, params, action="archive", ok_verb="archived",
                                   scope_filter=_SCOPE_ACTIVE)
@@ -777,6 +787,7 @@ async def fn_archive_notes(ctx, params: BulkNotesParams) -> ActionResult:
     data_model=BulkNotesActionResult,
 )
 async def fn_unarchive_notes(ctx, params: BulkNotesParams) -> ActionResult:
+    """Remove MULTIPLE notes from the archive (unarchive). Pass note_ids OR note_titles."""
     try:
         return await _bulk_action(ctx, params, action="unarchive", ok_verb="unarchived",
                                   scope_filter=_SCOPE_ARCHIVED)
@@ -797,6 +808,7 @@ async def fn_unarchive_notes(ctx, params: BulkNotesParams) -> ActionResult:
     data_model=BulkNotesActionResult,
 )
 async def fn_restore_notes(ctx, params: BulkNotesParams) -> ActionResult:
+    """Restore MULTIPLE notes from trash. Pass note_ids OR note_titles."""
     try:
         return await _bulk_action(ctx, params, action="restore", ok_verb="restored",
                                   scope_filter=_SCOPE_TRASHED)
@@ -819,6 +831,7 @@ async def fn_restore_notes(ctx, params: BulkNotesParams) -> ActionResult:
     data_model=SearchNotesResult,
 )
 async def fn_search_notes(ctx, params: SearchNotesParams) -> ActionResult:
+    """Search notes handler."""
     try:
         if not params.query.strip():
             return ActionResult.error("Search query is required. Pass query (or q).", code=VALIDATION_MISSING_FIELD)

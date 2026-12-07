@@ -1,2 +1,2 @@
-imperal-sdk==6.5.3
+imperal-sdk>=6.9.0
 html2text>=2024.0.0

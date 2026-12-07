@@ -34,6 +34,7 @@ def _make_h2t() -> html2text.HTML2Text:
     data_model=DuplicateNoteResult,
 )
 async def fn_duplicate_note(ctx, params: NoteIdParams) -> ActionResult:
+    """Duplicate a note — copies title, content, folder, and tags into a new note."""
     uid = require_user_id(ctx)
     tid = _tenant_id(ctx)
     if not params.note_id:
@@ -70,6 +71,7 @@ async def fn_duplicate_note(ctx, params: NoteIdParams) -> ActionResult:
     data_model=ExportMarkdownResult,
 )
 async def fn_export_markdown(ctx, params: NoteIdParams) -> ActionResult:
+    """Export a note as Markdown. Returns the converted content with a download button."""
     uid = require_user_id(ctx)
     if not params.note_id:
         return ActionResult.error("note_id required", code=VALIDATION_MISSING_FIELD)
